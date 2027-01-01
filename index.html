@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ULTRA 104 #9 - CHIANG KHONG</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <!-- 🎆 สคริปต์พลุฉลองชัย (Confetti) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --primary: #8e6d31; --primary-light: #b59451; --dark-bg: #000; --card-bg: rgba(255,255,255,0.08); }
+        body { background-color: var(--dark-bg); color: #eee; font-family: 'Prompt', sans-serif; min-height: 100vh; padding-bottom: 120px; margin: 0; }
+        .main-header { background: #000; border-bottom: 3px solid var(--primary); line-height: 0; cursor: pointer; }
+        .logo-img { width: 100%; height: auto; display: block; }
+        .nav-pills .nav-link { color: #aaa; border-radius: 50px; font-size: 0.85rem; }
+        .nav-pills .nav-link.active { background-color: var(--primary); color: #000; font-weight: 600; }
+        .card { border: 1px solid #444; border-radius: 20px; background: var(--card-bg); margin-bottom: 15px; }
+        .bottom-dashboard { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(15, 15, 15, 0.98); border-top: 2px solid var(--primary); padding: 10px 0; z-index: 1050; }
+        .btn-dash-sm { background: transparent; border: none; color: #888; font-size: 0.7rem; width: 100%; }
+        .btn-dash-sm i { font-size: 1.4rem; display: block; }
+        #reader { width: 100%; border-radius: 15px; border: 2px solid var(--primary); background: #111; overflow:hidden; display: none; margin-bottom: 15px; }
+        .btn-checkpoint { height: 60px; font-weight: 600; border-radius: 15px; margin-bottom: 8px; }
+        .btn-pulse { animation: pulse-green 2s infinite; border: 2px solid #fff !important; }
+        @keyframes pulse-green { 0% { box-shadow: 0 0 0 0 rgba(40,167,69,0.7); } 70% { box-shadow: 0 0 0 15px rgba(40,167,69,0); } 100% { box-shadow: 0 0 0 0 rgba(40,167,69,0); } }
+        #loading { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; display:none; justify-content:center; align-items:center; }
+        .history-card { background: rgba(255,255,255,0.12); border-left: 5px solid var(--primary); padding: 12px; border-radius: 10px; margin-bottom: 12px; color: #fff; }
+        .rank-gold { color: #ffd700; }
+        .celebrate-104 {
+            animation: pop104 1.2s infinite alternate ease-in-out;
+            color: #FFD700 !important;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8), 0 0 40px rgba(255, 215, 0, 0.5);
+        }
+        @keyframes pop104 {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.18); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loading"><div class="spinner-border text-primary"></div></div>
+
+<header class="main-header" onclick="handleLogoClick()"><img src="loco.png" alt="ULTRA 104" class="logo-img"></header>
+
+<div class="container mt-3">
+    <div class="text-center mb-3">
+        <button class="btn btn-sm btn-outline-warning rounded-pill px-3" onclick="toggleMusic()">🎵 104 Song <i id="playIcon" class="bi bi-play-fill"></i></button>
+        <audio id="bgMusic" src="104 song.mp3" loop></audio>
+        <audio id="engMusic" src="104 Eng.aac.mp3" loop></audio>
+    </div>
+
+    <ul class="nav nav-pills nav-fill mb-3 bg-dark p-1 rounded-pill shadow">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-scan">สแกนจุด</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-stat" onclick="loadRanking()">อันดับ</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-me" onclick="loadMyResult()">ผลงาน</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-reg">ลงทะเบียน</button></li>
+    </ul>
+
+    <div class="tab-content pb-5">
+        <div class="tab-pane fade show active" id="tab-scan">
+            <div class="card p-3 shadow-lg text-center">
+                <div id="scanStep1">
+                    <div class="input-group mb-3">
+                        <input type="text" id="scanBib" class="form-control text-center bg-dark text-white border-secondary" placeholder="ระบุเลข BIB">
+                        <button class="btn btn-warning fw-bold px-4" onclick="verifyStep1()">🔍 ยืนยัน BIB</button>
+                    </div>
+                </div>
+                <div id="scanStep2" style="display:none;">
+                    <h2 class="text-primary fw-bold mb-1" id="confirmName">---</h2>
+                    <span class="badge bg-secondary mb-3 fs-6" id="confirmBibDisplay">BIB: ---</span>
+                    <div id="runnerHistoryScan" class="text-start mb-4"></div>
+                    <div class="d-grid gap-3">
+                        <button class="btn btn-success btn-lg fw-bold py-3 rounded-4" onclick="unlockCPButtons()">✅ กดยืนยันข้อมูลถูกต้อง</button>
+                        <button class="btn btn-outline-danger btn-sm border-0" onclick="cancelVerify()">❌ ยกเลิก</button>
+                    </div>
+                </div>
+                <div id="scanStep3" style="display:none;">
+                    <div class="alert alert-dark text-center fw-bold border-warning mb-3">🏁 บันทึกสำหรับ: <span id="activeRunnerName" class="text-warning"></span></div>
+                    <div id="reader"></div>
+                    <div class="d-grid" id="btnArea">
+                        <button class="btn btn-secondary btn-checkpoint" disabled style="opacity: 0.4;">✅ CP-1 Start พิพิธภัณฑ์ศิลปะร่วมสมัยฯ (กม.0 - อัตโนมัติ)</button>
+                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP2', 40)">📍 CP-2 ปั้มคอสโม่ เจ้กิ่งฯ (กม.40)</button>
+                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP3', 69)">📍 CP-3 รพ.สต.บ้านไร่ (กม.69)</button>
+                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP4', 85)">📍 CP-4 จุดชมวิวห้วยทรายมาน (กม.85)</button>
+                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP5', 100)">📍 CP-5 แยกเลี่ยงเมืองห้างดีโฮมฯ (กม.100)</button>
+                        <button class="btn btn-danger btn-checkpoint" onclick="scanCP('CP6', 104)">🏁 CP-6 Finish ศาลา104 เชียงของ (กม.104)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-stat">
+            <div class="card p-3">
+                <div class="mb-3">
+                    <h6 class="fw-bold text-warning m-0 mb-2">Live Ranking 104 Km. (#9)</h6>
+                    <select id="rankFilter" class="form-select form-select-sm bg-dark text-white border-secondary" onchange="filterRanking()">
+                        <option value="All">ทุกประเภท</option>
+                        <option value="Solo_M">Solo - ชาย (Male)</option>
+                        <option value="Solo_F">Solo - หญิง (Female)</option>
+                        <option value="Couple">ผลัด 2 (Couple)</option>
+                        <option value="Team3">ผลัด 3 (Team 3)</option>
+                        <option value="Team10">ผลัด 10 (Team 10)</option>
+                    </select>
+                </div>
+                <div class="table-responsive small"><table class="table table-dark"><thead><tr><th>#</th><th>BIB</th><th>ชื่อ</th><th class="text-end">ระยะ</th></tr></thead><tbody id="rankingBody"></tbody></table></div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-me">
+            <div class="card p-4 text-center">
+                <h5 class="fw-bold text-primary mb-3">ผลงานส่วนตัว</h5>
+                
+                <div class="input-group mb-3">
+                    <input type="text" id="meBib" class="form-control text-center bg-dark text-white border-primary" placeholder="ใส่เลข BIB">
+                    <button class="btn btn-warning fw-bold" onclick="loadMyResult()">สถิติ</button>
+                </div>
+
+                <div id="meContent" class="mt-4 text-start"></div>
+
+                <div id="certArea" style="display:none;" class="mt-3">
+                    <hr class="border-secondary my-4">
+                    <h4 class="text-white fw-bold mb-1">🏆 CERTIFICATE OF ACHIEVEMENT</h4>
+                    <p class="text-warning small mb-3">ใบประกาศเกียรติยศแสดงระยะทางที่คุณพิชิตได้</p>
+                    
+                    <!-- 👥 ช่องกรอกชื่อรายคนสำหรับนักวิ่งประเภททีม (Couple / Team3 / Team10) -->
+                    <div id="teamMemberBox" style="display:none;" class="mb-3 text-start bg-dark p-3 rounded-4 border border-warning">
+                        <label class="small text-warning fw-bold mb-1">✍️ ระบุชื่อ-นามสกุลจริงของคุณ (สำหรับพิมพ์ลงใบประกาศ):</label>
+                        <input type="text" id="teamMemberName" class="form-control bg-black text-white border-secondary" placeholder="เช่น นายสมชาย ใจดี (เว้นว่างได้หากใช้ชื่อทีม)">
+                        <small class="text-white-50" style="font-size: 0.72rem;">* สมาชิกแต่ละคนในทีมสามารถพิมพ์ชื่อตัวเองแล้วกดรับใบประกาศแยกกันได้ครับ</small>
+                    </div>
+
+                    <button onclick="generateCertificate()" class="btn btn-warning w-100 fw-bold py-3 shadow-sm" style="border-radius: 15px;">
+                        🏅 รับใบเกียรติบัตรออนไลน์
+                    </button>
+                </div>
+
+                <div id="certWrapper" style="display:none; text-align:center; margin-top:20px;">
+                    <hr class="border-warning my-4" style="opacity: 0.5;">
+                    <h5 class="text-warning fw-bold mb-3">✨ ใบเกียรติบัตรของคุณ ✨</h5>
+                    
+                    <canvas id="certCanvas" style="width: 100%; max-width: 600px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 2px solid #FFD700;"></canvas>
+                    
+                    <p class="text-white-50 small mt-3">💡 กดค้างที่รูปเพื่อ "บันทึกรูปภาพ" ลงมือถือ</p>
+                    <button onclick="location.reload()" class="btn btn-outline-light btn-sm mt-2">🔄 กลับไปหน้าหลัก</button>
+                </div>
+            </div> 
+        </div>
+
+        <!-- Registration Tab -->
+        <div class="tab-pane fade" id="tab-reg">
+            <div class="card p-4">
+                <h5 class="fw-bold mb-4 text-primary text-center">สมัครนักวิ่งใหม่</h5>
+                <form id="regForm">
+                    <div class="mb-3">
+                        <label class="small text-warning fw-bold mb-1">เลข BIB</label>
+                        <input type="text" id="regBib" class="form-control text-center fw-bold bg-dark text-white border-secondary" placeholder="กรอกเลข BIB (เช่น A001, B005)" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small text-warning fw-bold mb-1">ชื่อเรียก หรือ ชื่อทีม</label>
+                        <input type="text" id="regName" class="form-control bg-dark text-white border-secondary" placeholder="กรอกชื่อเรียก หรือ ชื่อเล่น" required>
+                    </div>
+                    <div class="row g-2 mb-4">
+                        <div class="col-6">
+                            <label class="small text-warning fw-bold mb-1">เพศ</label>
+                            <select id="regGender" class="form-select bg-dark text-white border-secondary">
+                                <option value="M">ชาย</option>
+                                <option value="F">หญิง</option>
+                                <option value="T">ทีม</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="small text-warning fw-bold mb-1">ประเภท</label>
+                            <select id="regCategory" class="form-select bg-dark text-white border-secondary">
+                                <option value="Solo">Solo (เดี่ยว)</option>
+                                <option value="Couple">ผลัด 2</option>
+                                <option value="Team3">ผลัด 3</option>
+                                <option value="Team10">ผลัด 10</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold py-3 shadow-sm rounded-3">บันทึกข้อมูลสมัคร</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="bottom-dashboard"><div class="container"><div class="row text-center">
+    <div class="col-3"><button class="btn-dash-sm" onclick="showMsg('news')"><i class="bi bi-megaphone"></i>ข่าวสาร</button></div>
+    <div class="col-3"><button class="btn-dash-sm" onclick="showMsg('staff')"><i class="bi bi-people"></i>ทีมงาน</button></div>
+    <div class="col-3"><button class="btn-dash-sm btn-sos" onclick="showMsg('sos')"><i class="bi bi-heart-pulse"></i>SOS</button></div>
+    <div class="col-3"><button class="btn-dash-sm" onclick="unlockVoice()"><i class="bi bi-volume-up"></i>เปิดเสียง </button></div>
+</div></div></div>
+
+<div class="modal fade" id="infoModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content bg-dark text-white border-primary rounded-4"><div class="modal-body text-center p-4"><i id="infoIcon" class="bi fs-1 text-warning"></i><h5 id="infoTitle" class="mt-3 fw-bold"></h5><p id="infoContent" class="small opacity-75"></p><button class="btn btn-warning w-100 mt-3 rounded-pill fw-bold" data-bs-dismiss="modal">ตกลง</button></div></div></div></div>
+
+<script>
+    // 🔗 นำ URL Web App จาก Google Apps Script ที่ผูกกับ Sheet "data104#9" มาวางแทนที่ตรงนี้ครับ
+    const SCRIPT_URL = "PUT_YOUR_DATA104_9_WEB_APP_URL_HERE";
+
+    // 🎯 เวลาปล่อยตัวกลาง (Gun Start): 4 ธันวาคม 2027 เวลา 16:00:00 น. ณ พิพิธภัณฑ์ศิลปะร่วมสมัยเมืองเชียงราย
+    const GUN_START_TIME_STR = "2027-12-04T16:00:00"; 
+    const GUN_START_MS = new Date(GUN_START_TIME_STR + "+07:00").getTime();
+
+    let currentRunner = null, allData = [], html5QrCode = null, adminClicks = 0;
+
+    // 📍 รายชื่อจุด CP ทั้ง 6 จุด สำหรับ ULTRA 104 #9
+    const cpNames = {
+        'CP1': 'Start พิพิธภัณฑ์ศิลปะร่วมสมัยเมืองเชียงราย (กม.0)',
+        'CP2': 'ปั้มน้ำมันคอสโม่ เจ้กิ่งท่าข้าวเปลือก (กม.40)',
+        'CP3': 'โรงพยาบาลส่งเสริมสุขภาพบ้านไร่ (กม.69)',
+        'CP4': 'จุดชมวิวห้วยทรายมาน (กม.85)',
+        'CP5': 'ทางแยกเลี่ยงเมืองเข้าซอยห้างดีโฮมวัสดุ (กม.100)',
+        'CP6': 'ศาลา104 ท่าน้ำวัดหลวง เชียงของ (กม.104)'
+    };
+
+    // 🔊 ข้อความเสียงทักทายและให้กำลังใจประจำแต่ละจุด CP
+    function getCPGreeting(cpCode, runnerName, rankNum = "", timeText = "") {
+        switch (cpCode) {
+            case 'CP1':
+                return `ยินดีต้อนรับคุณ${runnerName} วิ่งไปด้วยกันนะคะ`;
+            case 'CP2':
+                return `ใกล้ได้ระยะมาราทอน 42 กม.แล้วค่ะคุณ${runnerName} อีกนิดเดียวค่ะ`;
+            case 'CP3':
+                return `คุณ${runnerName}เหนื่อยนักก็พักที่นี่ก่อนได้นะคะ สู้ๆค่ะ`;
+            case 'CP4':
+                return `คุณ${runnerName}คะ ไม่มีอะไรเกินใจคุณ${runnerName}แล้วค่ะ`;
+            case 'CP5':
+                return `ไชโย หนึ่งร้อยกิโลเมตรแล้วค่ะคุณ${runnerName} คุณทำได้ค่ะอีก 4 โล`;
+            case 'CP6':
+                return `ไชโย คุณ${runnerName} คุณทำสำเร็จแล้ว 104 กิโลเมตร ได้ลำดับที่ ${rankNum} เวลา ${timeText}`;
+            default:
+                return `บันทึกสำเร็จ คุณ${runnerName} สู้ๆ นะคะ`;
+        }
+    }
+
+    function showLoading(show) { document.getElementById('loading').style.display = show ? 'flex' : 'none'; }
+    function speak(text) { if (!window.speechSynthesis) return; window.speechSynthesis.cancel(); const msg = new SpeechSynthesisUtterance(text); msg.lang = 'th-TH'; msg.rate = 1.0; window.speechSynthesis.speak(msg); }
+    function unlockVoice() { speak("ระบบเสียง อัลตร้า 104 ครั้งที่ 9 พร้อมดูแลคุณ วิ่งไปด้วยกันนะคะ"); }
+    function toggleMusic() {
+        const audio = document.getElementById('bgMusic'), icon = document.getElementById('playIcon');
+        if (audio.paused) { audio.play(); icon.className = "bi bi-pause-fill"; } else { audio.pause(); icon.className = "bi bi-play-fill"; }
+    }
+
+    function handleLogoClick() { adminClicks++; if(adminClicks>=5) { alert("Admin Mode"); adminClicks=0; } }
+
+    async function verifyStep1() {
+        const rawBib = document.getElementById('scanBib').value;
+        const bib = rawBib.replace(/\s+/g, '').toUpperCase();
+        if(!bib) return;
+        showLoading(true);
+        try {
+            const res = await fetch(SCRIPT_URL); allData = await res.json();
+            const runner = allData.find(r => String(r[2]).replace(/\s+/g, '').toUpperCase() === bib && r[1] === 'REG');
+            if(runner) {
+                currentRunner = { bib: bib, name: runner[3], cat: runner[8], gender: runner[7] };
+                document.getElementById('confirmName').innerText = runner[3];
+                document.getElementById('confirmBibDisplay').innerText = "BIB: " + bib;
+                showRunnerHistoryScan(bib);
+                document.getElementById('scanStep1').style.display = 'none';
+                document.getElementById('scanStep2').style.display = 'block';
+                speak(getCPGreeting('CP1', runner[3]));
+            } else { alert("ไม่พบ BIB"); }
+        } catch(e) { alert("เชื่อมต่อพลาด"); }
+        showLoading(false);
+    }
+
+    function showRunnerHistoryScan(bib) {
+        const hist = allData.filter(r => String(r[2]).replace(/\s+/g, '').toUpperCase() === bib && r[1] === 'RUN');
+        let html = '<div class="card bg-black p-3 border-secondary small mt-2"><h6 class="text-warning small fw-bold mb-2">ประวัติจุดสแกนล่าสุด</h6>';
+        html += `<div class="d-flex justify-content-between border-bottom border-secondary py-1 text-white-50"><span>🚩 ${cpNames['CP1']}</span><span class="badge bg-secondary">อัตโนมัติ</span></div>`;
+        
+        if(hist.length > 0) {
+            hist.sort((a,b) => b[5] - a[5]).forEach(h => {
+                if (h[7] !== 'CP1' && h[7] !== 'Start') {
+                    const name = cpNames[h[7]] || h[7];
+                    html += `<div class="d-flex justify-content-between border-bottom border-secondary py-1 text-white"><span>📍 ${name}</span><span class="badge bg-primary">${h[10] || "--:--"} P</span></div>`;
+                }
+            });
+        }
+        html += '</div>';
+        document.getElementById('runnerHistoryScan').innerHTML = html;
+    }
+
+    async function unlockCPButtons() {
+        const hist = allData.filter(r => String(r[2]).replace(/\s+/g, '').toUpperCase() === currentRunner.bib && r[1] === 'RUN');
+        const maxD = hist.reduce((max, r) => Math.max(max, parseFloat(r[5]) || 0), 0);
+        
+        document.getElementById('scanStep2').style.display = 'none';
+        const s3 = document.getElementById('scanStep3'); 
+        s3.style.display = 'block';
+        document.getElementById('activeRunnerName').innerText = currentRunner.name;
+        
+        setTimeout(() => { s3.scrollIntoView({ behavior: 'smooth' }); }, 150);
+
+        const dists = [0, 40, 69, 85, 100, 104];
+        const cpLabels = [
+            "🚩 CP-1 Start พิพิธภัณฑ์ศิลปะร่วมสมัยฯ (กม.0)",
+            "📍 CP-2 ปั้มคอสโม่ เจ้กิ่งฯ (กม.40)",
+            "📍 CP-3 รพ.สต.บ้านไร่ (กม.69)",
+            "📍 CP-4 จุดชมวิวห้วยทรายมาน (กม.85)",
+            "📍 CP-5 แยกเลี่ยงเมืองห้างดีโฮมฯ (กม.100)",
+            "🏁 CP-6 Finish ศาลา104 เชียงของ (กม.104)"
+        ];
+
+        document.querySelectorAll('.btn-checkpoint').forEach((btn, i) => {
+            btn.classList.remove('btn-pulse');
+            if (i === 0) {
+                btn.disabled = true;
+                btn.style.opacity = "0.4";
+                btn.innerHTML = "✅ CP-1 Start พิพิธภัณฑ์ฯ (ปล่อยผ่านอัตโนมัติ กม.0)";
+            } else if (dists[i] <= maxD) { 
+                btn.disabled = true; 
+                btn.style.opacity = "0.3"; 
+                btn.innerHTML = "✅ " + cpLabels[i];
+            } else if (dists[i-1] > maxD) { 
+                btn.disabled = true; 
+                btn.style.opacity = "0.1"; 
+                btn.innerHTML = cpLabels[i];
+            } else { 
+                btn.disabled = false; 
+                btn.style.opacity = "1"; 
+                btn.innerHTML = cpLabels[i];
+                btn.classList.add('btn-pulse'); 
+            }
+        });
+
+        if (maxD >= 104) {
+            speak(`ยินดีด้วยค่ะคุณ${currentRunner.name} คุณเข้าเส้นชัยสำเร็จแล้ว 104 กิโลเมตรค่ะ`);
+        } else {
+            speak(`กรุณาสแกนจุดต่อไปนะคะ`);
+        }
+    }
+
+    async function scanCP(targetCP, dist) {
+        const reader = document.getElementById('reader'); reader.style.display = 'block';
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+        if (html5QrCode.isScanning) await html5QrCode.stop();
+        speak(`สแกนจุด ${targetCP} ค่ะ`);
+        html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, (text) => {
+            if (text.includes(targetCP)) {
+                html5QrCode.stop().then(() => { reader.style.display = 'none'; checkPoint(targetCP, dist); });
+            } else { speak("ผิดจุดค่ะ"); alert("ผิดจุด!"); }
+        }).catch(err => alert("เปิดกล้องไม่ได้"));
+    }
+
+    async function checkPoint(cpCode, dist) {
+        showLoading(true);
+        const now = new Date();
+        const diffMs = Math.max(0, now.getTime() - GUN_START_MS); 
+        let ps = "0:00";
+
+        if (parseFloat(dist) > 0) {
+            const totalMin = (diffMs / 1000) / 60;
+            const paceDec = totalMin / parseFloat(dist);
+            const pMin = Math.floor(paceDec);
+            const pSec = Math.round((paceDec - pMin) * 60);
+            ps = pMin + ":" + pSec.toString().padStart(2, '0');
+        }
+
+        try {
+            await fetch(SCRIPT_URL, { 
+                method: 'POST', 
+                mode: 'no-cors', 
+                body: JSON.stringify({ action: 'record', bib: currentRunner.bib, end: cpCode, distance: dist, pace: "'" + ps }) 
+            });
+
+            const runnerName = currentRunner ? currentRunner.name : "";
+            const alertMsg = `บันทึกสำเร็จ! จุด ${cpCode} (${dist} กม.) | Pace: ${ps}`;
+            alert(alertMsg);
+
+            // เสียงทักทายสำหรับ CP2 - CP5 (ส่วน CP6 จะไปพูดพร้อมอันดับและเวลาจริงใน loadMyResult)
+            if (cpCode !== 'CP6') {
+                speak(getCPGreeting(cpCode, runnerName));
+            }
+
+            const meTabBtn = document.querySelector('button[data-bs-target="#tab-me"]');
+            if (meTabBtn) {
+                bootstrap.Tab.getOrCreateInstance(meTabBtn).show();
+            }
+            document.getElementById('meBib').value = currentRunner.bib;
+            await loadMyResult();
+
+            cancelVerify();
+        } catch(e) { 
+            alert("บันทึกล้มเหลว"); 
+        }
+        showLoading(false);
+    }
+
+    async function loadRanking() {
+        showLoading(true);
+        try {
+            const res = await fetch(SCRIPT_URL); allData = await res.json();
+            filterRanking();
+        } catch(e) {}
+        showLoading(false);
+    }
+
+    function filterRanking() {
+        const f = document.getElementById('rankFilter').value;
+        const summary = {};
+        
+        allData.filter(r => r[1] === 'REG' && r[2] !== 'BIB').forEach(reg => {
+            const bib = String(reg[2]).replace(/\s+/g, '').toUpperCase();
+            const cat = reg[8] || "Solo";    
+            const gender = (reg[9] || reg[7] || "M").toUpperCase(); 
+            
+            const userHist = allData.filter(h => String(h[2]).replace(/\s+/g, '').toUpperCase() === bib && h[1] === 'RUN');
+            let maxDist = 0;
+            let timeDiff = 0;
+
+            if (userHist.length > 0) {
+                userHist.sort((a,b) => parseFloat(b[5]) - parseFloat(a[5]));
+                const lastRow = userHist[0];
+                const d = parseFloat(lastRow[5]) || 0;
+                if (d > maxDist) maxDist = d;
+                timeDiff = Math.max(0, new Date(lastRow[0]).getTime() - GUN_START_MS);
+            }
+
+            summary[bib] = { 
+                bib: bib, 
+                name: reg[3], 
+                dist: maxDist, 
+                timeDiff: timeDiff,
+                cat: cat, 
+                gender: gender 
+            };
+        });
+
+        const sorted = Object.values(summary).filter(r => {
+            if (f === 'All') return true;
+            if (f === 'Solo_M') return (r.cat === 'Solo' && r.gender === 'M');
+            if (f === 'Solo_F') return (r.cat === 'Solo' && r.gender === 'F');
+            if (f === 'Couple') return (r.cat === 'Couple');
+            if (f === 'Team3') return (r.cat === 'Team3');
+            if (f === 'Team10') return (r.cat === 'Team10');
+            return false;
+        }).sort((a, b) => {
+            if (b.dist !== a.dist) return b.dist - a.dist;
+            return a.timeDiff - b.timeDiff;
+        });
+
+        let html = '';
+        if (sorted.length === 0) {
+            html = '<tr><td colspan="4" class="text-center opacity-50">--- ยังไม่มีข้อมูลในประเภทนี้ ---</td></tr>';
+        } else {
+            sorted.forEach((r, i) => {
+                let icon = (i === 0) ? '🥇' : (i === 1) ? '🥈' : (i === 2) ? '🥉' : i + 1;
+                let rowClass = (i < 3) ? 'rank-gold' : '';
+                html += `<tr class="${rowClass}">
+                            <td>${icon}</td>
+                            <td>${r.bib}</td>
+                            <td>${r.name}<br><small class="text-muted">${r.cat}-${r.gender}</small></td>
+                            <td class="text-end text-warning fw-bold">${r.dist.toFixed(1)} กม.</td>
+                         </tr>`;
+            });
+        }
+        document.getElementById('rankingBody').innerHTML = html;
+    }
+
+    async function loadMyResult() {
+        const rawBib = document.getElementById('meBib').value;
+        const bib = rawBib.replace(/\s+/g, '').toUpperCase();
+        if(!bib) return;
+        showLoading(true);
+
+        const engAudio = document.getElementById('engMusic');
+        if (engAudio) {
+            engAudio.volume = 0.4;
+            engAudio.play().catch(e => {});
+        }
+
+        try {
+            const res = await fetch(SCRIPT_URL); allData = await res.json();
+            const hist = allData.filter(r => String(r[2]).replace(/\s+/g, '').toUpperCase() === bib && r[1] === 'RUN');
+            const info = allData.find(r => String(r[2]).replace(/\s+/g, '').toUpperCase() === bib && r[1] === 'REG');
+            document.getElementById('certArea').style.display = 'none';
+            document.getElementById('certWrapper').style.display = 'none';
+            document.getElementById('teamMemberBox').style.display = 'none';
+            
+            if(!info) { 
+                document.getElementById('meContent').innerHTML = '<p class="text-center text-white-50">ไม่พบข้อมูล BIB นี้</p>'; 
+            } else {
+                const maxD = hist.reduce((max, h) => Math.max(max, parseFloat(h[5]) || 0), 0);
+                
+                const runnerCat = info[8] || "Solo";
+                const runnerGender = (info[9] || info[7] || "M").toUpperCase();
+                currentRunner = { bib: bib, name: info[3], cat: runnerCat, gender: runnerGender };
+                
+                document.getElementById('certArea').style.display = 'block';
+
+                if (runnerCat.toLowerCase() !== 'solo') {
+                    document.getElementById('teamMemberBox').style.display = 'block';
+                    document.getElementById('teamMemberName').value = '';
+                }
+
+                hist.sort((a,b) => parseFloat(b[5]) - parseFloat(a[5]));
+                const lastRow = hist[0];
+
+                let totalHours = 0, totalMins = 0, totalSecs = 0;
+                let totalTimeDisplay = "00:00:00";
+
+                if (lastRow && parseFloat(lastRow[5]) > 0) {
+                    const tLast = new Date(lastRow[0]).getTime();
+                    let diff = Math.max(0, tLast - GUN_START_MS);
+
+                    totalHours = Math.floor(diff / (1000 * 60 * 60));
+                    diff %= (1000 * 60 * 60);
+                    totalMins = Math.floor(diff / (1000 * 60));
+                    diff %= (1000 * 60);
+                    totalSecs = Math.floor(diff / 1000);
+
+                    totalTimeDisplay = `${String(totalHours).padStart(2, '0')}:${String(totalMins).padStart(2, '0')}:${String(totalSecs).padStart(2, '0')}`;
+                }
+
+                const summary = {};
+                allData.filter(r => r[1] === 'REG' && r[2] !== 'BIB').forEach(reg => {
+                    const b = String(reg[2]).replace(/\s+/g, '').toUpperCase();
+                    const rCat = reg[8] || "Solo";
+                    const rGender = (reg[9] || reg[7] || "M").toUpperCase();
+
+                    const userHist = allData.filter(h => String(h[2]).replace(/\s+/g, '').toUpperCase() === b && h[1] === 'RUN');
+                    let d = 0;
+                    let tDiff = 0;
+
+                    if (userHist.length > 0) {
+                        userHist.sort((a,b) => parseFloat(b[5]) - parseFloat(a[5]));
+                        const ltRow = userHist[0];
+                        const parsedD = parseFloat(ltRow[5]) || 0;
+                        if (parsedD > d) d = parsedD;
+                        tDiff = Math.max(0, new Date(ltRow[0]).getTime() - GUN_START_MS);
+                    }
+
+                    summary[b] = { bib: b, dist: d, timeDiff: tDiff, cat: rCat, gender: rGender };
+                });
+
+                const sameCategoryRunners = Object.values(summary).filter(r => {
+                    if (runnerCat === 'Solo') {
+                        return r.cat === 'Solo' && r.gender === runnerGender;
+                    }
+                    return r.cat === runnerCat;
+                }).sort((a,b) => {
+                    if (b.dist !== a.dist) return b.dist - a.dist;
+                    return a.timeDiff - b.timeDiff;
+                });
+
+                const myRankIndex = sameCategoryRunners.findIndex(r => r.bib === bib);
+                const currentRank = (myRankIndex !== -1) ? (myRankIndex + 1) : "-";
+
+                let genderLabel = "";
+                if (runnerCat === 'Solo') {
+                    genderLabel = (runnerGender === 'F') ? "Solo (หญิง)" : "Solo (ชาย)";
+                } else {
+                    genderLabel = `${runnerCat}`;
+                }
+
+                const is104Finish = maxD >= 104;
+                const numClass = is104Finish ? "text-warning celebrate-104 fw-bold display-4" : "text-warning fw-bold display-5";
+
+                let html = `
+                <div class="p-3 bg-dark rounded-4 text-center border border-warning mb-3 shadow position-relative overflow-hidden" style="background: linear-gradient(145deg, #111111, #221c10);">
+                    <div class="d-flex justify-content-between align-items-center mb-1 px-2">
+                        <span class="badge bg-warning text-dark font-monospace fw-bold px-3 py-2 rounded-pill fs-6">BIB: ${bib}</span>
+                        <span class="badge bg-outline-warning border border-warning text-warning px-3 py-2 rounded-pill fs-6">🏆 อันดับที่ ${currentRank}</span>
+                    </div>
+                    <h3 class="fw-bold text-white mt-2 mb-0">${info[3]}</h3>
+                    <small class="text-warning opacity-75">ประเภท: ${genderLabel}</small>
+                    <div class="my-3">
+                        <h1 class="${numClass} m-0">${maxD.toFixed(1)} กม.</h1>
+                        <div class="mt-2 text-info fw-bold fs-5">
+                            ⏱️ เวลารวม: <span class="text-white font-monospace">${totalTimeDisplay}</span>
+                        </div>
+                    </div>
+                </div>`;
+                
+                hist.sort((a,b) => b[5] - a[5]).forEach(h => {
+                    if (h[7] !== 'CP1' && h[7] !== 'Start') {
+                        const thTime = new Date(h[0]).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' });
+                        html += `<div class="history-card shadow">
+                                    <div class="d-flex justify-content-between">
+                                        <b>📍 ${cpNames[h[7]] || h[7]}</b>
+                                        <span class="badge bg-primary fs-6">${h[10] || "--:--"} P</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between small mt-1">
+                                        <span>🕒 ${thTime} น.</span>
+                                        <span class="text-warning fw-bold">+${h[5]} กม.</span>
+                                    </div>
+                                </div>`;
+                    }
+                });
+
+                html += `<div class="history-card shadow" style="opacity: 0.75;">
+                            <div class="d-flex justify-content-between">
+                                <b>🚩 ${cpNames['CP1']}</b>
+                                <span class="badge bg-secondary fs-6">ผ่านอัตโนมัติ</span>
+                            </div>
+                            <div class="d-flex justify-content-between small mt-1">
+                                <span>🕒 ปล่อยตัว 16:00 น.</span>
+                                <span class="text-warning fw-bold">0 กม.</span>
+                            </div>
+                        </div>`;
+
+                document.getElementById('meContent').innerHTML = html;
+
+                if (is104Finish) {
+                    if (typeof confetti === 'function') {
+                        confetti({ particleCount: 120, spread: 80, origin: { y: 0.5 } });
+                        setTimeout(() => confetti({ particleCount: 70, angle: 60, spread: 60, origin: { x: 0 } }), 300);
+                        setTimeout(() => confetti({ particleCount: 70, angle: 120, spread: 60, origin: { x: 1 } }), 500);
+                    }
+
+                    const timeSpeech = `${totalHours} ชั่วโมง ${totalMins} นาที ${totalSecs} วินาที`;
+                    const speakFinish = getCPGreeting('CP6', info[3], currentRank, timeSpeech);
+                    setTimeout(() => speak(speakFinish), 600);
+                }
+            }
+        } catch(e) {}
+        showLoading(false);
+    }
+
+    // 🏆 ฟังก์ชันสร้างใบเกียรติบัตร (จัดวางตำแหน่งสวยงาม + ขอบดำคมชัดอ่านง่าย)
+    async function generateCertificate() {
+        const rawBib = document.getElementById('meBib').value;
+        const meBib = rawBib.replace(/\s+/g, '').toUpperCase();
+        if(!meBib) return;
+
+        showLoading(true);
+
+        try {
+            const res = await fetch(SCRIPT_URL); 
+            allData = await res.json();
+
+            const info = allData.find(r => String(r[2]).replace(/\s+/g, '').toUpperCase() === meBib && r[1] === 'REG');
+            const hist = allData.filter(r => String(r[2]).replace(/\s+/g, '').toUpperCase() === meBib && r[1] === 'RUN');
+
+            if (!info) {
+                alert("ไม่พบข้อมูลนักวิ่ง");
+                showLoading(false);
+                return;
+            }
+
+            const baseTeamOrFullName = (info[4] && info[4] !== '-') ? info[4] : info[3];
+            const runnerCat = info[8] || "Solo";
+            const runnerGender = (info[9] || info[7] || "M").toUpperCase();
+
+            const customMemberInput = document.getElementById('teamMemberName');
+            const customMemberName = customMemberInput ? customMemberInput.value.trim() : "";
+
+            let displayCertName = baseTeamOrFullName || "นักวิ่ง";
+            let speakRunnerName = displayCertName;
+            let isTeamWithMemberName = false;
+
+            if (runnerCat.toLowerCase() !== 'solo' && customMemberName !== "") {
+                displayCertName = `${customMemberName} (${baseTeamOrFullName})`;
+                speakRunnerName = customMemberName;
+                isTeamWithMemberName = true;
+            }
+
+            const maxD = hist.reduce((max, h) => Math.max(max, parseFloat(h[5]) || 0), 0);
+
+            hist.sort((a,b) => parseFloat(b[5]) - parseFloat(a[5]));
+            const lastRow = hist[0];
+
+            let totalHours = 0, totalMins = 0, totalSecs = 0;
+            let timeStr = "00:00:00";
+
+            if (lastRow && parseFloat(lastRow[5]) > 0) {
+                const tLast = new Date(lastRow[0]).getTime();
+                let diff = Math.max(0, tLast - GUN_START_MS);
+
+                totalHours = Math.floor(diff / (1000 * 60 * 60));
+                diff %= (1000 * 60 * 60);
+                totalMins = Math.floor(diff / (1000 * 60));
+                diff %= (1000 * 60);
+                totalSecs = Math.floor(diff / 1000);
+
+                timeStr = `${String(totalHours).padStart(2, '0')}:${String(totalMins).padStart(2, '0')}:${String(totalSecs).padStart(2, '0')}`;
+            }
+
+            const summary = {};
+            allData.filter(r => r[1] === 'REG' && r[2] !== 'BIB').forEach(reg => {
+                const b = String(reg[2]).replace(/\s+/g, '').toUpperCase();
+                const rCat = reg[8] || "Solo";
+                const rGender = (reg[9] || reg[7] || "M").toUpperCase();
+
+                const userHist = allData.filter(h => String(h[2]).replace(/\s+/g, '').toUpperCase() === b && h[1] === 'RUN');
+                let d = 0;
+                let tDiff = 0;
+
+                if (userHist.length > 0) {
+                    userHist.sort((a,b) => parseFloat(b[5]) - parseFloat(a[5]));
+                    const ltRow = userHist[0];
+                    const parsedD = parseFloat(ltRow[5]) || 0;
+                    if (parsedD > d) d = parsedD;
+                    tDiff = Math.max(0, new Date(ltRow[0]).getTime() - GUN_START_MS);
+                }
+
+                summary[b] = { bib: b, dist: d, timeDiff: tDiff, cat: rCat, gender: rGender };
+            });
+
+            const sameCategoryRunners = Object.values(summary).filter(r => {
+                if (runnerCat === 'Solo') {
+                    return r.cat === 'Solo' && r.gender === runnerGender;
+                }
+                return r.cat === runnerCat;
+            }).sort((a,b) => {
+                if (b.dist !== a.dist) return b.dist - a.dist;
+                return a.timeDiff - b.timeDiff;
+            });
+
+            const myRankIndex = sameCategoryRunners.findIndex(r => r.bib === meBib);
+            const rankNum = (myRankIndex !== -1) ? (myRankIndex + 1) : 1;
+            const rankStr = `Rank ${rankNum}`;
+
+            let avgPaceStr = "0:00";
+            if (lastRow && lastRow[10] && lastRow[10] !== '-') {
+                avgPaceStr = String(lastRow[10]).replace("'", "");
+            }
+
+            const canvas = document.getElementById('certCanvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            img.src = 'certificate_bg.png';
+
+            img.onload = function() {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.drawImage(img, 0, 0);
+
+                ctx.fillStyle = "#FFD700";
+                ctx.textAlign = "left";
+
+                // 1. วาดเลข BIB
+                ctx.font = "bold 85px Prompt, sans-serif";
+                ctx.fillText(meBib, 140, 440);          
+
+                // 2. วาดชื่อนักวิ่ง + ชื่อทีม
+                if (isTeamWithMemberName || displayCertName.length > 26) {
+                    ctx.font = "bold 78px Prompt, sans-serif";
+                } else {
+                    ctx.font = "bold 90px Prompt, sans-serif";
+                }
+                ctx.fillText(displayCertName, 450, 440);     
+                
+                // 3. วาด Rank, Time, Pace แถวที่สอง
+                ctx.font = "bold 85px Prompt, sans-serif";
+                ctx.fillText(rankStr, 140, 600);        
+                ctx.fillText(`Time ${timeStr}`, 630, 600);  
+                ctx.fillText(`Pace ${avgPaceStr}`, 1380, 600); 
+
+                // 4. วาดประเภทและระยะทางใต้คำว่า "CHIANG KHONG" (กึ่งกลางเป๊ะ X=1080 + เส้นขอบดำคมชัด)
+                let catLabel = runnerCat.toUpperCase();
+                if (runnerCat === 'Solo') {
+                    catLabel = (runnerGender === 'F') ? "SOLO-F" : "SOLO-M";
+                }
+                const catWithDist = `${catLabel} (${maxD.toFixed(1)} KM)`;
+                
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.font = "bold 82px Prompt, sans-serif";
+                
+                ctx.shadowColor = "rgba(0, 0, 0, 0.95)";
+                ctx.shadowBlur = 16;
+                ctx.lineWidth = 10;
+                ctx.strokeStyle = "#111111";
+                ctx.lineJoin = "round";
+                ctx.strokeText(catWithDist, 1080, 1425);
+                
+                ctx.fillStyle = "#FFD700";
+                ctx.fillText(catWithDist, 1080, 1425);
+                ctx.restore();
+
+                const dataURL = canvas.toDataURL("image/png");
+                const finalImg = new Image();
+                finalImg.src = dataURL;
+                finalImg.style.width = "100%";
+                finalImg.style.borderRadius = "15px";
+
+                const wrapper = document.getElementById('certWrapper');
+                canvas.style.display = 'none';
+
+                const oldImg = wrapper.querySelector('img');
+                if(oldImg) oldImg.remove();
+                wrapper.insertBefore(finalImg, wrapper.querySelector('p'));
+
+                wrapper.style.display = 'block';
+                wrapper.scrollIntoView({ behavior: 'smooth' });
+
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                    setTimeout(() => confetti({ particleCount: 50, angle: 60, spread: 55, origin: { x: 0 } }), 250);
+                    setTimeout(() => confetti({ particleCount: 50, angle: 120, spread: 55, origin: { x: 1 } }), 400);
+                }
+
+                const timeSpeech = `${totalHours} ชั่วโมง ${totalMins} นาที ${totalSecs} วินาที`;
+                let speakMsg = "";
+                if (maxD >= 104) {
+                    speakMsg = getCPGreeting('CP6', speakRunnerName, rankNum, timeSpeech);
+                } else {
+                    speakMsg = `ขอแสดงความยินดีกับคุณ${speakRunnerName} คุณวิ่งได้ระยะทาง ${maxD.toFixed(0)} กิโลเมตร เวลา ${totalHours} ชั่วโมง ${totalMins} นาที ได้ลำดับที่ ${rankNum} เก่งมากค่ะ`;
+                }
+                
+                setTimeout(() => {
+                    speak(speakMsg);
+                }, 500);
+
+                showLoading(false);
+            };
+
+            img.onerror = function() {
+                alert("ไม่สามารถโหลดไฟล์ภาพ certificate_bg.png ได้");
+                showLoading(false);
+            };
+
+        } catch(e) {
+            alert("เกิดข้อผิดพลาดในการสร้างใบประกาศ");
+            showLoading(false);
+        }
+    }
+
+    function cancelVerify() {
+        currentRunner = null; document.getElementById('scanBib').value = '';
+        document.getElementById('scanStep1').style.display = 'block';
+        document.getElementById('scanStep2').style.display = 'none';
+        document.getElementById('scanStep3').style.display = 'none';
+        if (html5QrCode && html5QrCode.isScanning) html5QrCode.stop();
+        document.getElementById('reader').style.display = 'none';
+    }
+
+    function showMsg(type) {
+        const modal = new bootstrap.Modal('#infoModal'), t = document.getElementById('infoTitle'), c = document.getElementById('infoContent'), i = document.getElementById('infoIcon');
+        if(type==='sos'){ t.innerText="🆘 ฉุกเฉิน"; c.innerText="กู้ภัยบุญช่วย โทร: 089-632-5854"; i.className="bi bi-heart-pulse-fill text-danger"; }
+        else if(type==='staff'){ t.innerText="👥 ทีมงาน"; c.innerText="หน้าเส้นชัย 083-2082280 , ภาคสนาม 090-8860909 "; i.className="bi bi-people-fill text-info"; }
+        else { t.innerText="📢 ข่าวสาร"; c.innerText="ยินดีต้อนรับสู่ระบบปฏิบัติการสถิติ Ultra 104 ครั้งที่ 9 โปรดตั้งค่ามือถือให้บราวเซอร์ Chrome เป็นแอปเริ่มต้น ใช้กล้องสแกน QR code และกดเปิดเสียงที่ช่องล่างขวามือ"; i.className="bi bi-megaphone-fill text-warning"; }
+        modal.show();
+    }
+
+    // 🚀 ระบบ Event Listener หลัก
+    window.addEventListener('load', () => {
+        const regForm = document.getElementById('regForm');
+        if (regForm) {
+            regForm.addEventListener('submit', async (e) => {
+                e.preventDefault(); 
+                showLoading(true);
+
+                const rawBib = document.getElementById('regBib').value;
+                const bib = rawBib.replace(/\s+/g, '').toUpperCase(); 
+                const name = document.getElementById('regName').value.trim();
+                const gender = document.getElementById('regGender').value;
+                const category = document.getElementById('regCategory').value;
+
+                try {
+                    const res = await fetch(SCRIPT_URL);
+                    allData = await res.json();
+
+                    const isDuplicate = allData.some(r => r[1] === 'REG' && String(r[2]).replace(/\s+/g, '').toUpperCase() === bib);
+
+                    if (isDuplicate) {
+                        const dupRunner = allData.find(r => r[1] === 'REG' && String(r[2]).replace(/\s+/g, '').toUpperCase() === bib);
+                        const dupName = dupRunner ? dupRunner[3] : "";
+
+                        alert(`⚠️ เลข BIB ${bib} นี้ถูกลงทะเบียนไปแล้ว!\n(ชื่อ: ${dupName})`);
+                        speak(`เลขบิบ ${bib} นี้ถูกลงทะเบียนไปแล้วค่ะ กรุณาตรวจสอบเลขบิบอีกครั้งค่ะ`);
+                        showLoading(false);
+                        return;
+                    }
+
+                    const data = { 
+                        action: 'register', 
+                        bib: bib, 
+                        name: name, 
+                        gender: gender, 
+                        category: category 
+                    };
+
+                    await fetch(SCRIPT_URL, { 
+                        method: 'POST', 
+                        mode: 'no-cors', 
+                        body: JSON.stringify(data) 
+                    });
+
+                    speak(getCPGreeting('CP1', name));
+                    alert("สมัครสำเร็จ! ระบบบันทึกสถานะพร้อมปล่อยตัว CP-1 (กม.0) เรียบร้อยแล้ว"); 
+                    location.reload();
+
+                } catch(e) {
+                    alert("เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง");
+                }
+                showLoading(false);
+            });
+        }
+
+        const engAudio = document.getElementById('engMusic');
+        const tabButtons = document.querySelectorAll('button[data-bs-toggle="pill"]');
+        
+        tabButtons.forEach(button => {
+            button.addEventListener('shown.bs.tab', (event) => {
+                const targetTab = event.target.getAttribute('data-bs-target');
+
+                if (targetTab === '#tab-me') {
+                    if (engAudio) {
+                        engAudio.volume = 0.4;
+                        engAudio.play().catch(e => {});
+                    }
+                } else {
+                    if (engAudio) {
+                        engAudio.pause();
+                        engAudio.currentTime = 0;
+                    }
+                }
+            });
+        });
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
