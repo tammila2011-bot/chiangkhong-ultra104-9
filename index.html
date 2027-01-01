@@ -198,7 +198,7 @@
 <div class="modal fade" id="infoModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content bg-dark text-white border-primary rounded-4"><div class="modal-body text-center p-4"><i id="infoIcon" class="bi fs-1 text-warning"></i><h5 id="infoTitle" class="mt-3 fw-bold"></h5><p id="infoContent" class="small opacity-75"></p><button class="btn btn-warning w-100 mt-3 rounded-pill fw-bold" data-bs-dismiss="modal">ตกลง</button></div></div></div></div>
 
 <script>
-    // 🔗 นำ URL Web App จาก Google Apps Script ที่ผูกกับ Sheet "data104#9" มาวางแทนที่ตรงนี้ครับ
+    // 🔗 เชื่อมต่อ Web App URL ของ Google Sheet "data104#9" เรียบร้อยแล้ว
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwSPNIiqJ_X7pkLmweluVT2MU0moppIg9cPqpY5XOEsomvnfdgw1pJ67DqmGaex5wse2w/exec";
 
     // 🎯 เวลาปล่อยตัวกลาง (Gun Start): 4 ธันวาคม 2027 เวลา 16:00:00 น. ณ พิพิธภัณฑ์ศิลปะร่วมสมัยเมืองเชียงราย
@@ -372,7 +372,6 @@
             const alertMsg = `บันทึกสำเร็จ! จุด ${cpCode} (${dist} กม.) | Pace: ${ps}`;
             alert(alertMsg);
 
-            // เสียงทักทายสำหรับ CP2 - CP5 (ส่วน CP6 จะไปพูดพร้อมอันดับและเวลาจริงใน loadMyResult)
             if (cpCode !== 'CP6') {
                 speak(getCPGreeting(cpCode, runnerName));
             }
@@ -919,3 +918,4 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
+
