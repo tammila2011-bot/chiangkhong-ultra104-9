@@ -81,12 +81,12 @@
                     <div class="alert alert-dark text-center fw-bold border-warning mb-3">🏁 บันทึกสำหรับ: <span id="activeRunnerName" class="text-warning"></span></div>
                     <div id="reader"></div>
                     <div class="d-grid" id="btnArea">
-                        <button class="btn btn-secondary btn-checkpoint" disabled style="opacity: 0.4;">✅ CP-1 Start พิพิธภัณฑ์ศิลปะร่วมสมัยฯ (กม.0 - อัตโนมัติ)</button>
-                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP2', 40)">📍 CP-2 ปั้มคอสโม่ เจ้กิ่งฯ (กม.40)</button>
-                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP3', 69)">📍 CP-3 รพ.สต.บ้านไร่ (กม.69)</button>
-                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP4', 85)">📍 CP-4 จุดชมวิวห้วยทรายมาน (กม.85)</button>
-                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP5', 100)">📍 CP-5 แยกเลี่ยงเมืองห้างดีโฮมฯ (กม.100)</button>
-                        <button class="btn btn-danger btn-checkpoint" onclick="scanCP('CP6', 104)">🏁 CP-6 Finish ศาลา104 เชียงของ (กม.104)</button>
+                        <button class="btn btn-secondary btn-checkpoint" disabled style="opacity: 0.4;">✅ CP1 Start พิพิธภัณฑ์ศิลปะร่วมสมัยฯ (กม.0 - อัตโนมัติ)</button>
+                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP2', 40)">📍 CP2 ปั้มคอสโม่ เจ้กิ่งฯ (กม.40)</button>
+                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP3', 69)">📍 CP3 รพ.สต.บ้านไร่ (กม.69)</button>
+                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP4', 85)">📍 CP4 จุดชมวิวห้วยทรายมาน (กม.85)</button>
+                        <button class="btn btn-success btn-checkpoint" onclick="scanCP('CP5', 100)">📍 CP5 แยกเลี่ยงเมืองห้างดีโฮมฯ (กม.100)</button>
+                        <button class="btn btn-danger btn-checkpoint" onclick="scanCP('CP6', 104)">🏁 CP6 Finish ศาลา104 เชียงของ (กม.104)</button>
                     </div>
                 </div>
             </div>
@@ -207,14 +207,14 @@
 
     let currentRunner = null, allData = [], html5QrCode = null, adminClicks = 0;
 
-    // 📍 รายชื่อจุด CP ทั้ง 6 จุด สำหรับ ULTRA 104 #9
+    // 📍 รายชื่อจุด CP ทั้ง 6 จุด สำหรับ ULTRA 104 #9 (เพิ่มรหัส CP1-CP6 นำหน้าทุกจุด)
     const cpNames = {
-        'CP1': 'Start พิพิธภัณฑ์ศิลปะร่วมสมัยเมืองเชียงราย (กม.0)',
-        'CP2': 'ปั้มน้ำมันคอสโม่ เจ้กิ่งท่าข้าวเปลือก (กม.40)',
-        'CP3': 'โรงพยาบาลส่งเสริมสุขภาพบ้านไร่ (กม.69)',
-        'CP4': 'จุดชมวิวห้วยทรายมาน (กม.85)',
-        'CP5': 'ทางแยกเลี่ยงเมืองเข้าซอยห้างดีโฮมวัสดุ (กม.100)',
-        'CP6': 'ศาลา104 ท่าน้ำวัดหลวง เชียงของ (กม.104)'
+        'CP1': 'CP1 Start พิพิธภัณฑ์ศิลปะร่วมสมัยเมืองเชียงราย (กม.0)',
+        'CP2': 'CP2 ปั้มน้ำมันคอสโม่ เจ้กิ่งท่าข้าวเปลือก (กม.40)',
+        'CP3': 'CP3 โรงพยาบาลส่งเสริมสุขภาพบ้านไร่ (กม.69)',
+        'CP4': 'CP4 จุดชมวิวห้วยทรายมาน (กม.85)',
+        'CP5': 'CP5 ทางแยกเลี่ยงเมืองเข้าซอยห้างดีโฮมวัสดุ (กม.100)',
+        'CP6': 'CP6 ศาลา104 ท่าน้ำวัดหลวง เชียงของ (กม.104)'
     };
 
     // 🔊 ข้อความเสียงทักทายและให้กำลังใจประจำแต่ละจุด CP
@@ -271,8 +271,8 @@
     function showRunnerHistoryScan(bib) {
         const hist = allData.filter(r => String(r[2]).replace(/\s+/g, '').toUpperCase() === bib && r[1] === 'RUN');
         let html = '<div class="card bg-black p-3 border-secondary small mt-2"><h6 class="text-warning small fw-bold mb-2">ประวัติจุดสแกนล่าสุด</h6>';
-        html += `<div class="d-flex justify-content-between border-bottom border-secondary py-1 text-white-50"><span>🚩 ${cpNames['CP1']}</span><span class="badge bg-secondary">อัตโนมัติ</span></div>`;
         
+        // แสดง CP6 -> CP2 เรียงจากล่าสุดลงไป
         if(hist.length > 0) {
             hist.sort((a,b) => b[5] - a[5]).forEach(h => {
                 if (h[7] !== 'CP1' && h[7] !== 'Start') {
@@ -281,6 +281,9 @@
                 }
             });
         }
+        
+        // ย้าย CP1 Start ลงมาอยู่บรรทัดสุดท้าย
+        html += `<div class="d-flex justify-content-between py-1 text-white-50"><span>🚩 ${cpNames['CP1']}</span><span class="badge bg-secondary">อัตโนมัติ</span></div>`;
         html += '</div>';
         document.getElementById('runnerHistoryScan').innerHTML = html;
     }
@@ -298,12 +301,12 @@
 
         const dists = [0, 40, 69, 85, 100, 104];
         const cpLabels = [
-            "🚩 CP-1 Start พิพิธภัณฑ์ศิลปะร่วมสมัยฯ (กม.0)",
-            "📍 CP-2 ปั้มคอสโม่ เจ้กิ่งฯ (กม.40)",
-            "📍 CP-3 รพ.สต.บ้านไร่ (กม.69)",
-            "📍 CP-4 จุดชมวิวห้วยทรายมาน (กม.85)",
-            "📍 CP-5 แยกเลี่ยงเมืองห้างดีโฮมฯ (กม.100)",
-            "🏁 CP-6 Finish ศาลา104 เชียงของ (กม.104)"
+            "🚩 CP1 Start พิพิธภัณฑ์ศิลปะร่วมสมัยฯ (กม.0)",
+            "📍 CP2 ปั้มคอสโม่ เจ้กิ่งฯ (กม.40)",
+            "📍 CP3 รพ.สต.บ้านไร่ (กม.69)",
+            "📍 CP4 จุดชมวิวห้วยทรายมาน (กม.85)",
+            "📍 CP5 แยกเลี่ยงเมืองห้างดีโฮมฯ (กม.100)",
+            "🏁 CP6 Finish ศาลา104 เชียงของ (กม.104)"
         ];
 
         document.querySelectorAll('.btn-checkpoint').forEach((btn, i) => {
@@ -311,7 +314,7 @@
             if (i === 0) {
                 btn.disabled = true;
                 btn.style.opacity = "0.4";
-                btn.innerHTML = "✅ CP-1 Start พิพิธภัณฑ์ฯ (ปล่อยผ่านอัตโนมัติ กม.0)";
+                btn.innerHTML = "✅ CP1 Start พิพิธภัณฑ์ฯ (ปล่อยผ่านอัตโนมัติ กม.0)";
             } else if (dists[i] <= maxD) { 
                 btn.disabled = true; 
                 btn.style.opacity = "0.3"; 
@@ -621,7 +624,7 @@
         showLoading(false);
     }
 
-    // 🏆 ฟังก์ชันสร้างใบเกียรติบัตร (จัดวางตำแหน่งใหม่ + ขอบสโต๊กสีดำคมชัดอ่านง่าย)
+    // 🏆 ฟังก์ชันสร้างใบเกียรติบัตร (เลย์เอาต์ตามรูปที่ 4 + ขอบสโต๊กสีดำคมชัด)
     async function generateCertificate() {
         const rawBib = document.getElementById('meBib').value;
         const meBib = rawBib.replace(/\s+/g, '').toUpperCase();
@@ -746,28 +749,27 @@
                     ctx.restore();
                 }
 
-                // 1. วาดเลข BIB (ขยับลงใต้โลโก้ ULTRA 104 #9)
+                // 1. แถวที่ 1: เลข BIB และ ชื่อนักวิ่ง/ทีม
                 drawGoldText(meBib, 140, 620, "bold 85px Prompt, sans-serif", "left", 10);
 
-                // 2. วาดชื่อนักวิ่ง + ชื่อทีม (ปรับขนาดฟอนต์อัตโนมัติถ้าชื่อยาว)
                 const nameFont = (isTeamWithMemberName || displayCertName.length > 26)
                     ? "bold 76px Prompt, sans-serif"
                     : "bold 88px Prompt, sans-serif";
                 drawGoldText(displayCertName, 450, 620, nameFont, "left", 10);
 
-                // 3. วาด Rank, Time, Pace แถวที่สอง
+                // 2. แถวที่ 2: Rank และ Time
                 const statFont = "bold 82px Prompt, sans-serif";
                 drawGoldText(rankStr, 140, 770, statFont, "left", 10);
                 drawGoldText(`Time ${timeStr}`, 620, 770, statFont, "left", 10);
-                drawGoldText(`Pace ${avgPaceStr}`, 1380, 770, statFont, "left", 10);
 
-                // 4. วาดประเภทและระยะทาง เหนือคำว่า "CHIANG KHONG"
+                // 3. แถวที่ 3 (ตามรูปที่ 4): ประเภท (ระยะทาง) และ Pace คู่กันด้านซ้าย
                 let catLabel = runnerCat.toUpperCase();
                 if (runnerCat === 'Solo') {
                     catLabel = (runnerGender === 'F') ? "SOLO-F" : "SOLO-M";
                 }
                 const catWithDist = `${catLabel} (${maxD.toFixed(1)} KM)`;
-                drawGoldText(catWithDist, 840, 1410, "bold 84px Prompt, sans-serif", "center", 12);
+                drawGoldText(catWithDist, 140, 920, "bold 80px Prompt, sans-serif", "left", 10);
+                drawGoldText(`Pace ${avgPaceStr}`, 1020, 920, "bold 80px Prompt, sans-serif", "left", 10);
 
                 const dataURL = canvas.toDataURL("image/png");
                 const finalImg = new Image();
@@ -879,7 +881,7 @@
                     });
 
                     speak(getCPGreeting('CP1', name));
-                    alert("สมัครสำเร็จ! ระบบบันทึกสถานะพร้อมปล่อยตัว CP-1 (กม.0) เรียบร้อยแล้ว"); 
+                    alert("สมัครสำเร็จ! ระบบบันทึกสถานะพร้อมปล่อยตัว CP1 (กม.0) เรียบร้อยแล้ว"); 
                     location.reload();
 
                 } catch(e) {
@@ -914,6 +916,8 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
+
+
 
 
 
