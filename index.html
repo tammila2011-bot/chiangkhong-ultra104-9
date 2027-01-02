@@ -225,7 +225,7 @@
             case 'CP2':
                 return `โอโอ้ 40 กิโลเมตรแล้ว ใกล้ได้ระยะมาราทอนแล้วค่ะคุณ${runnerName} อีกนิดเดียวค่ะ`;
             case 'CP3':
-                return `69 กิโลดมตรแล้ว คุณ${runnerName} มาได้ไกลแล้วค่ะ เหนื่อยนักก็พักที่นี่ก่อนได้นะคะ สู้ๆค่ะ`;
+                return `69 กิโลเมตรแล้ว คุณ${runnerName} มาได้ไกลแล้วค่ะ เหนื่อยนักก็พักที่นี่ก่อนได้นะคะ สู้ๆค่ะ`;
             case 'CP4':
                 return `85 กิโลเมตรแล้วคุณ${runnerName} ไม่มีอะไรเกินใจคุณ${runnerName}แล้วค่ะ`;
             case 'CP5':
@@ -621,7 +621,7 @@
         showLoading(false);
     }
 
-    // 🏆 ฟังก์ชันสร้างใบเกียรติบัตร (จัดวางตำแหน่งสวยงาม + ขอบดำคมชัดอ่านง่าย)
+    // 🏆 ฟังก์ชันสร้างใบเกียรติบัตร (จัดวางตำแหน่งใหม่ + ขอบสโต๊กสีดำคมชัดอ่านง่าย)
     async function generateCertificate() {
         const rawBib = document.getElementById('meBib').value;
         const meBib = rawBib.replace(/\s+/g, '').toUpperCase();
@@ -730,48 +730,44 @@
                 canvas.height = img.height;
                 ctx.drawImage(img, 0, 0);
 
-                ctx.fillStyle = "#FFD700";
-                ctx.textAlign = "left";
-
-                // 1. วาดเลข BIB
-                ctx.font = "bold 85px Prompt, sans-serif";
-                ctx.fillText(meBib, 140, 440);          
-
-                // 2. วาดชื่อนักวิ่ง + ชื่อทีม
-                if (isTeamWithMemberName || displayCertName.length > 26) {
-                    ctx.font = "bold 78px Prompt, sans-serif";
-                } else {
-                    ctx.font = "bold 90px Prompt, sans-serif";
+                // ฟังก์ชันช่วยวาดตัวหนังสือสีทอง + ขอบสโต๊กสีดำ + เงาฟุ้ง เพื่อให้อ่านชัดเจน
+                function drawGoldText(text, x, y, font, align = "left", strokeWidth = 10) {
+                    ctx.save();
+                    ctx.font = font;
+                    ctx.textAlign = align;
+                    ctx.lineJoin = "round";
+                    ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+                    ctx.shadowBlur = 14;
+                    ctx.lineWidth = strokeWidth;
+                    ctx.strokeStyle = "#111111";
+                    ctx.strokeText(text, x, y);
+                    ctx.fillStyle = "#FFD700";
+                    ctx.fillText(text, x, y);
+                    ctx.restore();
                 }
-                ctx.fillText(displayCertName, 450, 440);     
-                
-                // 3. วาด Rank, Time, Pace แถวที่สอง
-                ctx.font = "bold 85px Prompt, sans-serif";
-                ctx.fillText(rankStr, 140, 600);        
-                ctx.fillText(`Time ${timeStr}`, 630, 600);  
-                ctx.fillText(`Pace ${avgPaceStr}`, 1380, 600); 
 
-                // 4. วาดประเภทและระยะทางใต้คำว่า "CHIANG KHONG" (กึ่งกลางเป๊ะ X=1080 + เส้นขอบดำคมชัด)
+                // 1. วาดเลข BIB (ขยับลงใต้โลโก้ ULTRA 104 #9)
+                drawGoldText(meBib, 140, 620, "bold 85px Prompt, sans-serif", "left", 10);
+
+                // 2. วาดชื่อนักวิ่ง + ชื่อทีม (ปรับขนาดฟอนต์อัตโนมัติถ้าชื่อยาว)
+                const nameFont = (isTeamWithMemberName || displayCertName.length > 26)
+                    ? "bold 76px Prompt, sans-serif"
+                    : "bold 88px Prompt, sans-serif";
+                drawGoldText(displayCertName, 450, 620, nameFont, "left", 10);
+
+                // 3. วาด Rank, Time, Pace แถวที่สอง
+                const statFont = "bold 82px Prompt, sans-serif";
+                drawGoldText(rankStr, 140, 770, statFont, "left", 10);
+                drawGoldText(`Time ${timeStr}`, 620, 770, statFont, "left", 10);
+                drawGoldText(`Pace ${avgPaceStr}`, 1380, 770, statFont, "left", 10);
+
+                // 4. วาดประเภทและระยะทาง เหนือคำว่า "CHIANG KHONG"
                 let catLabel = runnerCat.toUpperCase();
                 if (runnerCat === 'Solo') {
                     catLabel = (runnerGender === 'F') ? "SOLO-F" : "SOLO-M";
                 }
                 const catWithDist = `${catLabel} (${maxD.toFixed(1)} KM)`;
-                
-                ctx.save();
-                ctx.textAlign = "center";
-                ctx.font = "bold 82px Prompt, sans-serif";
-                
-                ctx.shadowColor = "rgba(0, 0, 0, 0.95)";
-                ctx.shadowBlur = 16;
-                ctx.lineWidth = 10;
-                ctx.strokeStyle = "#111111";
-                ctx.lineJoin = "round";
-                ctx.strokeText(catWithDist, 1080, 1425);
-                
-                ctx.fillStyle = "#FFD700";
-                ctx.fillText(catWithDist, 1080, 1425);
-                ctx.restore();
+                drawGoldText(catWithDist, 840, 1410, "bold 84px Prompt, sans-serif", "center", 12);
 
                 const dataURL = canvas.toDataURL("image/png");
                 const finalImg = new Image();
@@ -918,4 +914,6 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
+
+
 
